@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react'
+﻿import React, { useState, useEffect, useMemo } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
 import { useSearchParams } from 'react-router-dom'
 
@@ -9,63 +9,148 @@ import { categoryBanners } from '../../data/categoryBanners.js'
 
 import '../Packages/Packages.css'
 
+function toDateKey(dateInput) {
+  if (!dateInput) return ''
+  if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+    return dateInput
+  }
+  const d = new Date(dateInput)
+  if (Number.isNaN(d.getTime())) return ''
+  const y = d.getUTCFullYear()
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(d.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function getDepartureAmount(priceItem, currency) {
+  const amounts = priceItem?.amounts || {}
+  if (currency === 'USD') {
+    return typeof amounts.usd === 'number' ? amounts.usd : null
+  }
+  return typeof amounts.ars === 'number' ? amounts.ars : null
+}
+
 const Packages = () => {
   const [packages, setPackages] = useState([])
   const [loading, setLoading] = useState(true)
 
   const [searchParams] = useSearchParams()
 
-  const origin = searchParams.get('origin')
-  const destination = searchParams.get('destination')
-  const date = searchParams.get('date')
-  const category = searchParams.get('category')
+  const query = (searchParams.get('query') || '').trim().toLowerCase()
+  const origin = (searchParams.get('origin') || '').trim().toLowerCase()
+  const destination = (searchParams.get('destination') || '').trim().toLowerCase()
+  const date = searchParams.get('date') || ''
+  const category = searchParams.get('category') || ''
+  const transportMode = searchParams.get('transportMode') || ''
+  const transportCategory = searchParams.get('transportCategory') || ''
+  const paymentMode = searchParams.get('paymentMode') || ''
+  const currency = searchParams.get('currency') === 'USD' ? 'USD' : 'ARS'
+  const maxPriceParam = searchParams.get('maxPrice')
+  const maxPrice = maxPriceParam !== null && maxPriceParam !== '' ? Number(maxPriceParam) : null
+  const featuredOnly = searchParams.get('featuredOnly') === 'true'
 
   useEffect(() => {
+    const fetchPackages = async () => {
+      try {
+        const res = await api.get('/packages')
+        setPackages(Array.isArray(res.data) ? res.data : [])
+      } catch (error) {
+        console.error(error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
     fetchPackages()
   }, [])
 
-  const fetchPackages = async () => {
-    try {
-      const res = await api.get('/packages')
-      setPackages(res.data)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const filteredPackages = useMemo(() => {
+    return packages.filter(pkg => {
+      if (origin && pkg?.origin?.trim().toLowerCase() !== origin) return false
+      if (destination && pkg?.destination?.trim().toLowerCase() !== destination) return false
 
-  // Filtrado de paquetes en el Frontend
-  const filteredPackages = packages.filter(pkg => {
-    if (origin && pkg?.origin !== origin) return false
-    if (destination && pkg?.destination !== destination) return false
+      if (category) {
+        const targetCat = category.toLowerCase()
+        const isMainCategory = pkg?.category?.toLowerCase() === targetCat
+        const isSecondaryCategory = pkg?.secondaryCategories?.some(
+          cat => cat?.toLowerCase() === targetCat
+        )
+        if (!isMainCategory && !isSecondaryCategory) return false
+      }
 
-    // 👈 CAMBIO AQUÍ: Buscar en la categoría principal Y en las secundarias
-    if (category) {
-      const isMainCategory = pkg?.category === category
-      const isSecondaryCategory = pkg?.secondaryCategories?.includes(category)
+      if (transportMode && pkg?.transport?.mode !== transportMode) return false
+      if (transportCategory && pkg?.transport?.category !== transportCategory) return false
+      if (paymentMode && pkg?.paymentMode !== paymentMode) return false
+      if (featuredOnly && !pkg?.featured) return false
 
-      if (!isMainCategory && !isSecondaryCategory) return false
-    }
+      if (query) {
+        const inTitle = pkg?.title?.toLowerCase().includes(query)
+        const inDesc = pkg?.description?.toLowerCase().includes(query)
+        const inDest = pkg?.destination?.toLowerCase().includes(query)
+        const inCircuit = (pkg?.circuits || []).some(
+          c =>
+            c?.title?.toLowerCase().includes(query) ||
+            (c?.hotels || []).some(
+              h =>
+                h?.name?.toLowerCase().includes(query) ||
+                h?.city?.toLowerCase().includes(query)
+            )
+        )
+        if (!inTitle && !inDesc && !inDest && !inCircuit) return false
+      }
 
-    if (date) {
-      const searchDate = new Date(date)
-      if (isNaN(searchDate.getTime())) return false
-      const searchDateISO = searchDate.toISOString().split('T')[0]
-      const hasMatchingDate = pkg.availableDates?.some(item => {
-        const pkgDateStr = item?.date ? item.date : item
-        const pDate = new Date(pkgDateStr)
-        if (isNaN(pDate.getTime())) return false
-        return pDate.toISOString().split('T')[0] === searchDateISO
+      const departures = []
+      ;(pkg?.circuits || []).forEach(circuit => {
+        ;(circuit?.hotels || []).forEach(hotel => {
+          ;(hotel?.departures || []).forEach(dep => {
+            departures.push(dep)
+          })
+        })
       })
-      if (!hasMatchingDate) return false
-    }
-    return true
-  })
+
+      if (date) {
+        const matchingDeps = departures.filter(dep => toDateKey(dep?.date) === date)
+        if (matchingDeps.length === 0) return false
+
+        if (maxPrice !== null && !Number.isNaN(maxPrice)) {
+          const hasAffordable = matchingDeps.some(dep =>
+            (dep?.prices || []).some(priceItem => {
+              const amount = getDepartureAmount(priceItem, currency)
+              return typeof amount === 'number' && amount <= maxPrice
+            })
+          )
+          if (!hasAffordable) return false
+        }
+      } else if (maxPrice !== null && !Number.isNaN(maxPrice)) {
+        const hasAffordableAny = departures.some(dep =>
+          (dep?.prices || []).some(priceItem => {
+            const amount = getDepartureAmount(priceItem, currency)
+            return typeof amount === 'number' && amount <= maxPrice
+          })
+        )
+        if (!hasAffordableAny) return false
+      }
+
+      return true
+    })
+  }, [
+    packages,
+    query,
+    origin,
+    destination,
+    date,
+    category,
+    transportMode,
+    transportCategory,
+    paymentMode,
+    currency,
+    maxPrice,
+    featuredOnly
+  ])
 
   const getPageTitle = () => {
     if (category) return category
-    if (destination) return `Viajes a ${destination}`
+    if (destination) return `Viajes a ${searchParams.get('destination')}`
     return 'Nuestros Paquetes Turísticos'
   }
 
@@ -75,7 +160,6 @@ const Packages = () => {
 
   return (
     <>
-      {/* BANNER DINÁMICO POR CATEGORÍA */}
       {activeBanner ? (
         <Container
           className="categoryBanner"
@@ -91,7 +175,6 @@ const Packages = () => {
           </div>
         </Container>
       ) : (
-        /* HEADER POR DEFECTO */
         <Container className="pt-5">
           <div className="mb-4 text-center text-md-start titlePackagesFiltered">
             <h1 className="text-center titlePackagesFiltered">
@@ -101,7 +184,6 @@ const Packages = () => {
         </Container>
       )}
 
-      {/* GRID DE RESULTADOS */}
       <Container className="py-5">
         <Row>
           <Col xs={12}>

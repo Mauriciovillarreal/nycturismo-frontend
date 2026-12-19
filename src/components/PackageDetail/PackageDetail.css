@@ -81,6 +81,14 @@
   z-index: 10;
   border: 1px solid #eee;
 }
+.operatorCode {
+  font-size: 14px;
+  color: #ff7675;
+  font-weight: 600;
+  margin-top: -6px;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
 
 .flightText {
   font-size: 14px;

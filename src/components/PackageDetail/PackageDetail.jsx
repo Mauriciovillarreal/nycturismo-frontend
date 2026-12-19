@@ -343,21 +343,21 @@ const PackageDetail = () => {
   const currentPrice = getCalculatedPrice(selectedDeparture, selectedOption)
 
   // FORMATO DE RENDERIZADO DEL PRECIO (SOPORTA PAGO DIVIDIDO)
-// FORMATO DE RENDERIZADO DEL PRECIO (SOPORTA PAGO DIVIDIDO)
-const renderFormattedPrice = (price = currentPrice) => {
-  if (paymentMode === 'SPLIT' || typeof price === 'object') {
-    const arsValue = price?.ars ? `$${price.ars.toLocaleString('es-AR')}` : ''
-    const usdValue = price?.usd ? `US$${price.usd.toLocaleString('es-AR')}` : ''
+  // FORMATO DE RENDERIZADO DEL PRECIO (SOPORTA PAGO DIVIDIDO)
+  const renderFormattedPrice = (price = currentPrice) => {
+    if (paymentMode === 'SPLIT' || typeof price === 'object') {
+      const arsValue = price?.ars ? `$${price.ars.toLocaleString('es-AR')}` : ''
+      const usdValue = price?.usd ? `US$${price.usd.toLocaleString('es-AR')}` : ''
 
-    if (arsValue && usdValue) {
-      return `${arsValue} + ${usdValue}`
+      if (arsValue && usdValue) {
+        return `${arsValue} + ${usdValue}`
+      }
+      return arsValue || usdValue || '$0'
     }
-    return arsValue || usdValue || '$0'
-  }
 
-  // Se remueve el espacio entre el símbolo y el valor numérico
-  return `${selectedCurrency === 'USD' ? 'US$' : '$'}${price?.toLocaleString('es-AR') || '0'}`
-}
+    // Se remueve el espacio entre el símbolo y el valor numérico
+    return `${selectedCurrency === 'USD' ? 'US$' : '$'}${price?.toLocaleString('es-AR') || '0'}`
+  }
 
   const formattedSelectedDate = selectedDeparture?.date
     ? new Date(selectedDeparture.date).toLocaleDateString('es-AR', {
@@ -451,6 +451,7 @@ const renderFormattedPrice = (price = currentPrice) => {
           </div>
 
           <div className='floatingCard '>
+
             <div className='floatingTop'>
               <span className='flightText'>
                 {isDayTrip
@@ -462,6 +463,12 @@ const renderFormattedPrice = (price = currentPrice) => {
             </div>
 
             <h3 className='roomTitle '>{pkg.title}</h3>
+
+            {pkg.operatorCode && (
+              <h6 className="operatorCode">
+                <strong>{pkg.operatorCode}</strong>
+              </h6>
+            )}
 
             <div className="roomDescription ">
               <span>Destino</span>
@@ -617,6 +624,9 @@ const renderFormattedPrice = (price = currentPrice) => {
             >
               <FaWhatsapp /> Consultar Viaje
             </Button>
+
+
+
           </div>
         </div>
       </Container>

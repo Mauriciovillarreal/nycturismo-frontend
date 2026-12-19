@@ -1,110 +1,101 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Container, Carousel } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
-import SearchBar from '../SearchBar/SearchBar.jsx'; 
+import SearchBar from '../SearchBar/SearchBar.jsx';
 import { FaPlane, FaHotel, FaSuitcaseRolling } from 'react-icons/fa';
 import '../Hero/Hero.css';
 
 const Hero = () => {
   const navigate = useNavigate();
-
-  // --- ESTADOS DE SELECCIÓN ---
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
-  const [date, setDate] = useState('');
-
-  // --- ESTADOS DE DATOS ---
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [packages, setPackages] = useState([]);
-  const [origins, setOrigins] = useState([]);
-  const [destinations, setDestinations] = useState([]);
-  const [dates, setDates] = useState([]);
 
-  // --- CARGA INICIAL DE PAQUETES ---
   useEffect(() => {
     const fetchPackages = async () => {
       try {
         const res = await api.get('/packages');
         const data = Array.isArray(res.data) ? res.data : [];
         setPackages(data);
-
-        const uniqueOrigins = [...new Set(data.map(pkg => pkg?.origin).filter(Boolean))];
-        const uniqueDestinations = [...new Set(data.map(pkg => pkg?.destination).filter(Boolean))];
-
-        setOrigins(uniqueOrigins);
-        setDestinations(uniqueDestinations);
       } catch (error) {
         console.error('Error al cargar paquetes:', error);
       }
     };
-    
+
     fetchPackages();
   }, []);
 
-  // --- FILTRADO EN TIEMPO REAL ---
-  useEffect(() => {
-    if (origin && destination) {
-      const filteredPackages = packages.filter(pkg =>
-        pkg?.origin === origin && pkg?.destination === destination
-      );
+  const initialFilters = useMemo(
+    () => ({
+      query: searchParams.get('query') || '',
+      origin: searchParams.get('origin') || '',
+      destination: searchParams.get('destination') || '',
+      departureDate: searchParams.get('date') || '',
+      transportMode: searchParams.get('transportMode') || '',
+      transportCategory: searchParams.get('transportCategory') || '',
+      category: searchParams.get('category') || '',
+      paymentMode: searchParams.get('paymentMode') || '',
+      currency: searchParams.get('currency') || 'ARS',
+      maxPrice: searchParams.get('maxPrice') || '',
+      featuredOnly: searchParams.get('featuredOnly') === 'true'
+    }),
+    [searchParams]
+  );
 
-      let availableDates = [];
-      filteredPackages.forEach(pkg => {
-        if (pkg?.availableDates && Array.isArray(pkg.availableDates)) {
-          const datesOnly = pkg.availableDates
-            .filter(item => item && item.date) 
-            .map(item => item.date);
-            
-          availableDates.push(...datesOnly);
-        }
-      });
+  const handleSearch = (filters) => {
+    const params = new URLSearchParams();
 
-      setDates([...new Set(availableDates)]);
-    } else {
-      setDates([]);
-    }
-  }, [origin, destination, packages]);
+    if (filters.query) params.set('query', filters.query);
+    if (filters.origin) params.set('origin', filters.origin);
+    if (filters.destination) params.set('destination', filters.destination);
+    if (filters.departureDate) params.set('date', filters.departureDate);
+    if (filters.transportMode) params.set('transportMode', filters.transportMode);
+    if (filters.transportCategory) params.set('transportCategory', filters.transportCategory);
+    if (filters.category) params.set('category', filters.category);
+    if (filters.paymentMode) params.set('paymentMode', filters.paymentMode);
+    if (filters.currency) params.set('currency', filters.currency);
+    if (filters.maxPrice !== '') params.set('maxPrice', String(filters.maxPrice));
+    if (filters.featuredOnly) params.set('featuredOnly', 'true');
 
-  // --- ACCIÓN: REDIRECCIÓN AL BUSCAR ---
-  const handleSearch = () => {
-    if (!origin || !destination) return;
-    navigate(`/packages?origin=${origin}&destination=${destination}&date=${date}`);
+    const queryString = params.toString();
+    navigate(queryString ? `/packages?${queryString}` : '/packages');
   };
 
   return (
-    <div className='heroWrapper'>
-      
-      {/* Componente de búsqueda modularizado */}
+    <div className="heroWrapper">
+      <Container>
+ <SearchBar
+        key={location.search}
+        packages={packages}
+        initialFilters={initialFilters}
+        onSearch={handleSearch}
+      />
+</Container>     
 
-      {/* SECCIÓN: BANNER PRINCIPAL CON CARRUSEL */}
-      <Container fluid className='bannerContainer p-0'>
-        
+      <Container fluid className="bannerContainer p-0">
         <Carousel fade controls={false} indicators={false} interval={1200} className="heroCarousel">
-          
-          {/* SLIDE 1 */}
           <Carousel.Item>
-            <div 
-              className="carouselSlide" 
+            <div
+              className="carouselSlide"
               style={{ backgroundImage: "url('/img/banner1.png')" }}
             >
-              {/* Gradiente y contenido exclusivo para la diapositiva 1 */}
-              <div className="bannerOverlayGradient"></div>
-              
-              <div className='overlayContent'>
+              <div className="bannerOverlayGradient" />
+              <div className="overlayContent">
                 <Container>
                   <h1>
                     PAQUETES <span>TURÍSTICOS</span>
                   </h1>
 
-                  <Container className='beneficios'>
-                    <div className='beneficioItem'>
-                      <FaPlane className='beneficioIcon' /> <span>Vuelos</span>
+                  <Container className="beneficios">
+                    <div className="beneficioItem">
+                      <FaPlane className="beneficioIcon" /> <span>Vuelos</span>
                     </div>
-                    <div className='beneficioItem'>
-                      <FaHotel className='beneficioIcon' /> <span>Hoteles</span>
+                    <div className="beneficioItem">
+                      <FaHotel className="beneficioIcon" /> <span>Hoteles</span>
                     </div>
-                    <div className='beneficioItem'>
-                      <FaSuitcaseRolling className='beneficioIcon' /> <span>Asistencia</span>
+                    <div className="beneficioItem">
+                      <FaSuitcaseRolling className="beneficioIcon" /> <span>Asistencia</span>
                     </div>
                   </Container>
                 </Container>
@@ -112,17 +103,13 @@ const Hero = () => {
             </div>
           </Carousel.Item>
 
-          {/* SLIDE 2 */}
           <Carousel.Item>
-            <div 
-              className="carouselSlide" 
+            <div
+              className="carouselSlide"
               style={{ backgroundImage: "url('/img/banner2.jpg')" }}
             >
-              {/* Gradiente opcional para slide 2 */}
-              <div className="bannerOverlayGradient"></div>
-
-              {/* Aquí puedes poner otro título o texto personalizado para el Banner 2 si lo deseas */}
-              <div className='overlayContent'>
+              <div className="bannerOverlayGradient" />
+              <div className="overlayContent">
                 <Container>
                   <h1>
                     VERANO 2027<span>ANTICIPATE</span>
@@ -131,11 +118,8 @@ const Hero = () => {
               </div>
             </div>
           </Carousel.Item>
-
         </Carousel>
-
       </Container>
-
     </div>
   );
 };
