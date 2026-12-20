@@ -66,6 +66,7 @@ export function SearchBar({
   });
 
   const [calendarOpen, setCalendarOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const initialMonth = useMemo(() => {
     if (initialFilters.departureDate && /^\d{4}-\d{2}-\d{2}$/.test(initialFilters.departureDate)) {
@@ -198,6 +199,7 @@ export function SearchBar({
   const handleSubmit = (e) => {
     e.preventDefault();
     setCalendarOpen(false);
+    setMobileMenuOpen(false);
     if (onSearch) {
       onSearch(filters, filteredPackages);
     }
@@ -238,7 +240,26 @@ export function SearchBar({
   const hasRouteSelected = Boolean(filters.origin.trim() || filters.destination.trim());
 
   return (
-    <section className={`nyc-searchbar ${className}`} aria-label="Buscador de paquetes">
+    <section
+      className={`nyc-searchbar ${mobileMenuOpen ? 'is-mobile-open' : ''} ${className}`}
+      aria-label="Buscador de paquetes"
+    >
+      {/* Botón hamburguesa solo visible en móvil */}
+  {/* Botón hamburguesa solo visible en móvil / tablet */}
+      <button
+        type="button"
+        className={`nyc-mobile-toggle ${mobileMenuOpen ? 'is-open' : ''}`}
+        onClick={() => setMobileMenuOpen((prev) => !prev)}
+        aria-expanded={mobileMenuOpen}
+        aria-label={mobileMenuOpen ? 'Cerrar buscador' : 'Abrir buscador'}
+      >
+        <span className="nyc-hamburger" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </span>
+      </button>
+
       <form className="nyc-searchbar__form" onSubmit={handleSubmit}>
         <div className="nyc-searchbar__row nyc-searchbar__row--three">
           <div className="nyc-field">
@@ -247,7 +268,7 @@ export function SearchBar({
               id="sb-origin"
               type="text"
               list="sb-origins-list"
-              placeholder="Ej. Buenos Aires, Retiro"
+              placeholder="Ej. Buenos Aires"
               value={filters.origin}
               onChange={(e) => updateFilter('origin', e.target.value)}
             />

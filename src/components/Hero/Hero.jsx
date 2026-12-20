@@ -64,14 +64,15 @@ const Hero = () => {
 
   return (
     <div className="heroWrapper">
+      
       <Container>
- <SearchBar
-        key={location.search}
-        packages={packages}
-        initialFilters={initialFilters}
-        onSearch={handleSearch}
-      />
-</Container>     
+        <SearchBar
+          key={location.search}
+          packages={packages}
+          initialFilters={initialFilters}
+          onSearch={handleSearch}
+        />
+      </Container>
 
       <Container fluid className="bannerContainer p-0">
         <Carousel fade controls={false} indicators={false} interval={1200} className="heroCarousel">
