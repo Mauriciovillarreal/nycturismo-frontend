@@ -295,25 +295,16 @@
   }
 }
 
-/* =========================================================
-   Responsive Tablet y Móvil: 3 líneas negras -> Cruz (X) fija
-   ========================================================= */
 @media (max-width: 960px) {
-  .nyc-searchbar {
-    position: fixed;
-    top: 8px;
+  .nyc-searchbar,
+  .nyc-searchbar.is-mobile-open {
+    position: absolute;
+    top: 8px; /* Ajustá según el alto de tu barra blanca para alinearlo con el logo */
     right: 30px;
     left: auto;
     transform: none;
     width: auto;
     z-index: 9999;
-  }
-
-  /* Mantener la misma posición derecha al abrir */
-  .nyc-searchbar.is-mobile-open {
-    top: 8px;
-    right: 30px;
-    left: auto;
   }
 
   .nyc-mobile-toggle {
@@ -348,7 +339,6 @@
     transform-origin: center;
   }
 
-  /* Transformación de 3 líneas a cruz (X) */
   .nyc-mobile-toggle.is-open .nyc-hamburger span:nth-child(1) {
     transform: translateY(6.75px) rotate(45deg);
   }
@@ -361,18 +351,18 @@
     transform: translateY(-6.75px) rotate(-45deg);
   }
 
-  /* Formulario colapsado por defecto */
   .nyc-searchbar__form {
     display: none;
   }
 
-  /* Panel desplegable ancho completo debajo del header sin mover la X */
   .nyc-searchbar.is-mobile-open .nyc-searchbar__form {
     display: block;
     position: fixed;
-    top: 68px; /* Ajustá según el alto exacto de tu barra blanca */
+    top: 68px;
     left: 12px;
     right: 12px;
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
     width: auto;
     margin-top: 0;
     padding: 16px;
